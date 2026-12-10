@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
 
 from .models import RoleNetworkDefinition
 
@@ -276,23 +277,22 @@ def _not_real_xlsx_message(source: Path) -> str:
 
 
 def _resolve_columns(header_row: tuple[Any, ...]) -> dict[str, int]:
-    normalized_headers = {_normalize_header(value): index for index, value in enumerate(header_row)}
+    normalized_headers = tuple(_normalize_header(value) for value in header_row)
     columns: dict[str, int] = {}
     missing: list[str] = []
     for column_name, aliases in _HEADER_ALIASES.items():
-        match = next(
-            (
-                normalized_headers[_normalize_header(alias)]
-                for alias in aliases
-                if _normalize_header(alias) in normalized_headers
-            ),
-            None,
-        )
-        if match is None:
-            if column_name == "network":
-                missing.append(column_name)
-        else:
-            columns[column_name] = match
+        recognized = {_normalize_header(alias) for alias in aliases}
+        matches = [index for index, header in enumerate(normalized_headers) if header in recognized]
+        if len(matches) > 1:
+            positions = ", ".join(get_column_letter(index + 1) for index in matches)
+            raise RoleNetworkDefinitionError(
+                f"Role network Excel file has ambiguous columns for {column_name}: {positions}. "
+                "Keep only one column for this field."
+            )
+        if matches:
+            columns[column_name] = matches[0]
+        elif column_name == "network":
+            missing.append(column_name)
     if missing:
         raise RoleNetworkDefinitionError(
             "Role network Excel file is missing required column(s): " + ", ".join(missing)
