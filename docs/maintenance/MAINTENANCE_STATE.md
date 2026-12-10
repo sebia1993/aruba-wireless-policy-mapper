@@ -6,7 +6,7 @@
 - 기준: `main` / `f24ec3432e305210faed1f5a2d8bb21d09208f08`
 - 작업 브랜치: `maintenance/auto-20261210-policymapper`
 - 검증 대상 코드: `5fbab754137dde16cd8c5eeaaa4b3b90006cd68a` (원장만 추가하는 커밋은 같은 테스트된 코드 바이트를 포함)
-- 이전 원격 보존 지점: 최초 캠페인. 다음 원격 조회에서 현재 브랜치 ref와 검증 실행을 대조.
+- 이전 원격 보존 지점: `2d5e37baa069ac1189e3a6ae5a6ba8f807f94ef8`. 다음 원격 조회에서 현재 브랜치 ref와 검증 실행을 대조.
 - 상태: Windows 검증 대기 / 정식 배포 금지 / 신규 기능 0/1
 - 최근 재분석: 2026-12-10 20:57 KST
 
@@ -14,6 +14,7 @@
 |---|---|---|---|---:|---|
 | PM-001 | 최초 | 같은 의미의 Excel 헤더가 여러 개일 때 임의 대역을 선택하지 않고, 문제 열의 위치를 안내 | VERIFYING | 1 | 새 테스트 3개가 기준본에서 실패하고 수정본에서 통과. 관련 Python 19개와 Linux 전체 Python 385개 통과(1개 Windows 제외), Node 155개 통과 |
 | PM-002 | 최초 | Windows 패키지 검증과 프리릴리스 정책 확인 | TODO | 0 | 기존 Release는 명시적 main 실행과 최신 정식 배포 전용. 제출된 변경으로 이 경로를 실행하지 않음 |
+| PM-004 | 추가 | 개발 잠금 파일의 filelock 4.2.1 보안 감사 실패 해소 | VERIFYING | 1 | filelock 4.3.0만 갱신. Windows CPython 3.11 대상 휠 선택 및 SHA-256 일치, 오프라인 해시 설치 및 CacheControl 정상 동작 검사 완료. 기존 Draft PR에서 감사 재검증 대기 |
 | PM-003 | 최초 | 필수 전체 점검 범위와 기존 미해결 확인 | TODO | 0 | 기존 변경·검증과 추가 근거를 대조. 실장비는 검증 범위 밖 |
 
 ## 기준 검증과 보안
@@ -35,3 +36,13 @@
 | 실제 WLC | 해당 없음 | 실장비 연결은 이번 자동 유지보수 범위 밖 |
 
 다음: 원격 브랜치 및 파일 해시를 확인하고, 병합하지 않는 Draft PR로 Windows 검증만 진행한다. Windows 결과와 게시 가능한 안전한 산출물 경로를 구분해 보고한다. 검증이 없는 후보는 발행하지 않는다.
+
+
+## 개발 의존성 감사 후속
+
+- [Draft PR #50](https://github.com/sebia1993/aruba-wireless-policy-mapper/pull/50)의 [Windows CI](https://github.com/sebia1993/aruba-wireless-policy-mapper/actions/runs/48540698653)에서 Python 386개와 공개 데모 작업은 통과했으나 개발 잠금 의존성 감사에서 중단. 패키지 빌드는 미실행.
+- [업스트림 공식 권고](https://github.com/advisories/GHSA-jw9g-h6rh-jp8v), [PyPI 발행본](https://pypi.org/project/filelock/4.3.0/) 기준 4.3.0으로 올림. `requirements-lock.txt`에만 존재하는 CacheControl 개발 의존성으로 웹 런타임 잠금·프로젝트 직접 의존성·보안 감사 옵션은 수정하지 않음.
+- Windows CPython 3.11 조건을 둔 `pip download --require-hashes --only-binary=:all:`에서 범용 휠의 SHA-256 `f933f39f7e01249a4a49b9abab30edc6d4b874624c3de5dd0b0d137aa8adb979`을 확인. 휠을 해시 검증 후 오프라인 설치하고 일반적인 임시 파일 잠금과 CacheControl 파일 캐시 처리를 검증했다. 취약 동작을 재현하지 않음.
+- 이 의존성 변경의 코드/잠금 커밋: `8c4dda41394c33da76d1e5da3542375a7ab0bbc6`. Windows 감사 및 빌드를 재확인하기 전에는 프리릴리스를 준비 완료로 표시하지 않음.
+
+- 변경 잠금으로 Linux 전체 Python 385개 통과, Windows 전용 1개 제외.
